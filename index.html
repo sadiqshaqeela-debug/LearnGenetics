@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Genetics Journey: An Interactive Exploration</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Chosen Palette: Warm Stone Neutrals with Amber and Emerald Accents -->
+<!-- Application Structure Plan: A dashboard-style SPA with a persistent sidebar (or bottom bar on mobile) for navigation. The content is divided into 4 logical, thematic sections (History, Concepts, Methods, Society) rather than following the strict sequential flow of the text. This allows users to explore specific areas of interest (e.g., jumping straight to societal impacts or core concepts) without scrolling through a massive document. Each section uses dynamic JS swapping to present detailed information without overwhelming the user's cognitive load. -->
+<!-- Visualization & Content Choices: History -> Interactive Vertical Timeline -> Goal: Organize chronological progress -> Interaction: Clickable epochs revealing details -> Justification: Shows progression clearly. Concepts -> Tabbed Interface -> Goal: Inform on basic definitions -> Interaction: Click tabs -> Justification: Groups related technical terms. Methods -> Stacked Area Chart (Chart.js) -> Goal: Compare the historical growth of different investigative approaches -> Interaction: Hover tooltips -> Justification: Visually demonstrates how molecular genetics has dominated recently. Society -> Dual-pane Toggle -> Goal: Contrast negative/positive impacts -> Interaction: Toggle switch -> Justification: Emphasizes the dual nature of scientific application. Library: Chart.js (Canvas). -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<style>
+body { background-color: #fafaf9; color: #292524; }
+.chart-container {
+    position: relative;
+    width: 100%;
+    max-width: 800px;
+    margin-left: auto;
+    margin-right: auto;
+    height: 350px;
+    max-height: 400px;
+}
+@media (max-width: 768px) {
+    .chart-container { height: 300px; }
+}
+.nav-btn.active { background-color: #f59e0b; color: #fff; font-weight: 600; }
+.nav-btn:not(.active):hover { background-color: #e7e5e4; }
+.timeline-item.active { border-left-color: #d97706; background-color: #fffbeb; }
+.concept-tab.active { border-bottom-color: #d97706; color: #d97706; font-weight: 600; }
+.impact-btn.active-dark { background-color: #9f1239; color: white; }
+.impact-btn.active-light { background-color: #059669; color: white; }
+.hidden-section { display: none; }
+
+.custom-scroll::-webkit-scrollbar { width: 6px; }
+.custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+.custom-scroll::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 10px; }
+.custom-scroll::-webkit-scrollbar-thumb:hover { background: #a8a29e; }
+</style>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen">
+
+<nav class="w-full md:w-64 bg-stone-100 border-r border-stone-200 flex flex-col p-6 shadow-sm z-10 md:sticky top-0 md:h-screen">
+    <div class="mb-10 text-center md:text-left">
+        <h1 class="text-2xl font-bold text-stone-800 tracking-tight">🧬 Genetics<span class="text-amber-600">Explorer</span></h1>
+        <p class="text-sm text-stone-500 mt-2">Interactive Companion to Chapter 1</p>
+    </div>
+    <div class="flex flex-row md:flex-col gap-1 overflow-x-auto md:overflow-visible pb-4 md:pb-0 custom-scroll">
+        <button onclick="navigate('intro')" id="nav-intro" class="nav-btn active flex-shrink-0 text-left px-4 py-2 rounded-lg transition-colors text-sm">👋 Introduction</button>
+        <button onclick="navigate('history')" id="nav-history" class="nav-btn flex-shrink-0 text-left px-4 py-2 rounded-lg transition-colors text-sm">⏳ History</button>
+        <button onclick="navigate('concepts')" id="nav-concepts" class="nav-btn flex-shrink-0 text-left px-4 py-2 rounded-lg transition-colors text-sm">📚 Concepts</button>
+        <button onclick="navigate('methods')" id="nav-methods" class="nav-btn flex-shrink-0 text-left px-4 py-2 rounded-lg transition-colors text-sm">🔬 Methods</button>
+        <button onclick="navigate('society')" id="nav-society" class="nav-btn flex-shrink-0 text-left px-4 py-2 rounded-lg transition-colors text-sm">🌍 Society</button>
+        <div class="my-2 border-t border-stone-200 hidden md:block"></div>
+        <button onclick="navigate('about')" id="nav-about" class="nav-btn flex-shrink-0 text-left px-4 py-2 rounded-lg transition-colors text-sm">🏢 About Us</button>
+        <button onclick="navigate('contact')" id="nav-contact" class="nav-btn flex-shrink-0 text-left px-4 py-2 rounded-lg transition-colors text-sm">✉️ Contact</button>
+        <button onclick="navigate('terms')" id="nav-terms" class="nav-btn flex-shrink-0 text-left px-4 py-2 rounded-lg transition-colors text-sm">⚖️ Terms</button>
+    </div>
+</nav>
+
+<main class="flex-1 p-6 md:p-12 overflow-y-auto">
+    <div class="max-w-4xl mx-auto">
+
+        <section id="sec-intro" class="block animate-fade-in">
+            <header class="mb-8">
+                <h2 class="text-4xl font-bold text-stone-800 mb-4">Welcome to the Study of Genetics</h2>
+                <p class="text-lg text-stone-600 leading-relaxed">
+                    Genetics is the science of heredity, uniting the study of biology and heavily impacting human affairs. This application is designed to synthesize the key concepts from the introductory report into an interactive format. Explore the history, core mechanics, investigative approaches, and societal impacts of this rapidly evolving field.
+                </p>
+            </header>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200 hover:shadow-md transition-shadow cursor-pointer" onclick="navigate('history')">
+                    <div class="text-4xl mb-4">⏳</div>
+                    <h3 class="text-xl font-bold mb-2">Historical Context</h3>
+                    <p class="text-stone-600 text-sm">Trace the roots of genetic thought from ancient Greece to the Mendelian revolution.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200 hover:shadow-md transition-shadow cursor-pointer" onclick="navigate('concepts')">
+                    <div class="text-4xl mb-4">📚</div>
+                    <h3 class="text-xl font-bold mb-2">Basic Concepts</h3>
+                    <p class="text-stone-600 text-sm">Understand the fundamental building blocks: DNA, genes, chromosomes, and expression.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200 hover:shadow-md transition-shadow cursor-pointer" onclick="navigate('methods')">
+                    <div class="text-4xl mb-4">🔬</div>
+                    <h3 class="text-xl font-bold mb-2">Investigative Approaches</h3>
+                    <p class="text-stone-600 text-sm">Discover how geneticists study heredity using transmission, cytological, and molecular tools.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200 hover:shadow-md transition-shadow cursor-pointer" onclick="navigate('society')">
+                    <div class="text-4xl mb-4">🌍</div>
+                    <h3 class="text-xl font-bold mb-2">Genetics & Society</h3>
+                    <p class="text-stone-600 text-sm">Explore the dual-edged sword of genetic application, from eugenics to edible vaccines.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-history" class="hidden-section animate-fade-in">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-4">The Historical Context of Genetics</h2>
+                <p class="text-lg text-stone-600 leading-relaxed">
+                    This section chronologically outlines the evolution of genetic thought. Interact with the timeline on the left to reveal how early philosophical ideas transformed into rigorous scientific principles. Understanding this history is crucial to grasping how modern biology was built.
+                </p>
+            </header>
+            <div class="flex flex-col md:flex-row gap-8">
+                <div class="w-full md:w-1/3 flex flex-col border-l-4 border-stone-200" id="timeline-container">
+                </div>
+                <div class="w-full md:w-2/3">
+                    <div class="bg-white p-8 rounded-xl shadow-sm border border-stone-200 min-h-[300px]" id="history-detail">
+                        <h3 class="text-2xl font-bold text-stone-800 mb-4">Select an Era</h3>
+                        <p class="text-stone-600">Click on a timeline event to explore the ideas and figures of that period.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-concepts" class="hidden-section animate-fade-in">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-4">Basic Concepts of Genetics</h2>
+                <p class="text-lg text-stone-600 leading-relaxed">
+                    Here you will find the fundamental vocabulary and mechanisms of genetics. Use the tabs to navigate between structural components, cellular organization, and the central dogma of gene expression.
+                </p>
+            </header>
+            
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 overflow-hidden">
+                <div class="flex border-b border-stone-200 overflow-x-auto bg-stone-50" id="concept-tabs">
+                </div>
+                <div class="p-8" id="concept-content">
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-methods" class="hidden-section animate-fade-in">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-4">Investigative Approaches</h2>
+                <p class="text-lg text-stone-600 leading-relaxed">
+                    Geneticists utilize four primary approaches. The chart below conceptually visualizes the relative growth and dominance of these methodologies over the last century, shifting from basic transmission studies to advanced molecular techniques.
+                </p>
+            </header>
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-200 mb-8">
+                <div class="chart-container">
+                    <canvas id="methodsChart"></canvas>
+                </div>
+                <p class="text-xs text-stone-400 text-center mt-4">* Conceptual data representing the expansion of genetic research methodologies.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="methods-cards">
+            </div>
+        </section>
+
+        <section id="sec-society" class="hidden-section animate-fade-in">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-4">Genetics and Society</h2>
+                <p class="text-lg text-stone-600 leading-relaxed">
+                    The application of genetic knowledge has profoundly impacted human affairs. This section contrasts the dark historical misapplications of genetics with the remarkable triumphs of modern genetic engineering and medicine. Toggle between the views below.
+                </p>
+            </header>
+
+            <div class="flex justify-center mb-8 gap-4">
+                <button onclick="toggleSociety('dark')" id="btn-soc-dark" class="px-6 py-3 rounded-full font-bold bg-stone-200 text-stone-600 transition-colors border border-stone-300 hover:bg-rose-100">⚠️ Cautionary Tales</button>
+                <button onclick="toggleSociety('light')" id="btn-soc-light" class="px-6 py-3 rounded-full font-bold bg-stone-200 text-stone-600 transition-colors border border-stone-300 hover:bg-emerald-100">🌟 Modern Triumphs</button>
+            </div>
+
+            <div id="society-content" class="bg-white p-8 rounded-xl shadow-sm border border-stone-200 min-h-[300px]">
+                <div class="text-center text-stone-500 mt-10">Select a category above to view societal impacts.</div>
+            </div>
+        </section>
+
+        <!-- New Section: About Us -->
+        <section id="sec-about" class="hidden-section animate-fade-in">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-4">About the Genomics Research Initiative</h2>
+                <p class="text-lg text-stone-600 leading-relaxed">
+                    We are a dedicated group of educators, researchers, and developers committed to making complex genetic concepts accessible to students worldwide. This interactive platform was developed to accompany Chapter 1 of our "Introduction to Genetics" curriculum.
+                </p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm text-center">
+                    <div class="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">🎯</div>
+                    <h4 class="font-bold text-stone-800">Our Mission</h4>
+                    <p class="text-sm text-stone-500 mt-2">To bridge the gap between abstract theory and visual understanding in the life sciences.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm text-center">
+                    <div class="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">🧠</div>
+                    <h4 class="font-bold text-stone-800">Our Vision</h4>
+                    <p class="text-sm text-stone-500 mt-2">Empowering the next generation of geneticists through interactive storytelling.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-stone-200 shadow-sm text-center">
+                    <div class="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">🤝</div>
+                    <h4 class="font-bold text-stone-800">Collaboration</h4>
+                    <p class="text-sm text-stone-500 mt-2">Partnering with academic institutions to provide accurate and updated data visualizations.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- New Section: Contact Us -->
+        <section id="sec-contact" class="hidden-section animate-fade-in">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-4">Get In Touch</h2>
+                <p class="text-lg text-stone-600 leading-relaxed">
+                    Have questions about the content or suggestions for new visualizations? Our team is ready to help. Use the form below or reach out via our direct channels.
+                </p>
+            </header>
+
+            <div class="flex flex-col md:flex-row gap-8">
+                <div class="w-full md:w-2/3 bg-white p-8 rounded-xl border border-stone-200 shadow-sm">
+                    <form id="contactForm" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-bold text-stone-700 mb-1">Full Name</label>
+                                <input type="text" class="w-full p-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="John Doe" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-stone-700 mb-1">Email Address</label>
+                                <input type="email" class="w-full p-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="john@example.com" required>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-1">Subject</label>
+                            <select class="w-full p-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                <option>General Inquiry</option>
+                                <option>Technical Issue</option>
+                                <option>Curriculum Feedback</option>
+                                <option>Partnership Proposal</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-stone-700 mb-1">Message</label>
+                            <textarea rows="4" class="w-full p-2 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="Your message here..." required></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-700 transition-colors">Send Message</button>
+                    </form>
+                    <div id="contactMsg" class="hidden mt-4 p-4 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">
+                        Thank you! Your message has been received. We will respond within 48 hours.
+                    </div>
+                </div>
+                <div class="w-full md:w-1/3 space-y-6">
+                    <div class="bg-stone-50 p-6 rounded-xl border border-stone-200">
+                        <h4 class="font-bold text-stone-800 mb-4">Contact Info</h4>
+                        <ul class="space-y-4 text-sm text-stone-600">
+                            <li class="flex items-start gap-3">
+                                <span class="text-amber-600">📍</span>
+                                123 Science Park Drive, Research Triangle, NC 27709
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="text-amber-600">📞</span>
+                                +1 (555) 474-GENE
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="text-amber-600">📧</span>
+                                info@genomicsinitiative.edu
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- New Section: Terms and Conditions -->
+        <section id="sec-terms" class="hidden-section animate-fade-in">
+            <header class="mb-8">
+                <h2 class="text-3xl font-bold text-stone-800 mb-4">Terms and Conditions</h2>
+                <p class="text-lg text-stone-600 leading-relaxed">
+                    Please read these terms carefully before using the Genetics Explorer application.
+                </p>
+            </header>
+
+            <div class="bg-white p-8 rounded-xl border border-stone-200 shadow-sm max-h-[500px] overflow-y-auto custom-scroll text-sm text-stone-600 leading-relaxed">
+                <h4 class="font-bold text-stone-800 mb-2">1. Educational Use Only</h4>
+                <p class="mb-4">All information provided within the Genetics Explorer SPA is intended for educational purposes only. It is not intended as medical advice, diagnosis, or treatment. Always seek the advice of your physician or other qualified health providers with any questions you may have regarding a medical condition.</p>
+
+                <h4 class="font-bold text-stone-800 mb-2">2. Accuracy of Information</h4>
+                <p class="mb-4">While we strive for accuracy, the field of genetics is evolving rapidly. We provide the information "as is" and make no representations about the completeness or reliability of the content. Historical data represents the scientific consensus of the eras described.</p>
+
+                <h4 class="font-bold text-stone-800 mb-2">3. Intellectual Property</h4>
+                <p class="mb-4">The design, interactivity, and synthesized content of this application are the property of the Genomics Research Initiative. Users are permitted to use this for personal study. Commercial reproduction or distribution without prior written consent is prohibited.</p>
+
+                <h4 class="font-bold text-stone-800 mb-2">4. User Conduct</h4>
+                <p class="mb-4">Users agree not to attempt to reverse engineer, disrupt, or maliciously access the underlying scripts of this application. Feedback submitted via the contact form should be respectful and relevant.</p>
+
+                <h4 class="font-bold text-stone-800 mb-2">5. External Links</h4>
+                <p class="mb-4">This application may link to external academic resources. We do not endorse and are not responsible for the content or availability of these external sites.</p>
+
+                <div class="mt-8 pt-4 border-t border-stone-100 italic text-stone-400">
+                    Last Updated: May 2024
+                </div>
+            </div>
+        </section>
+
+    </div>
+</main>
+
+<script>
+const dataHistory = [
+    { id: 'ancient', period: '500 BC - 300 BC', title: 'The Greek Influence', content: '<strong>Hippocratic School:</strong> Proposed that active "humors" act as bearers of hereditary traits, drawn from various body parts to the semen, allowing for the inheritance of acquired characteristics.<br><br><strong>Aristotle:</strong> Rejected humors, proposing that male semen contained a "vital heat" that generated offspring by cooking and shaping the menstrual blood (the "matter").' },
+    { id: 'pre-mendel', period: '1600 - 1850', title: 'Pre-Mendelian Concepts', content: '<strong>Epigenesis vs. Preformationism:</strong> William Harvey proposed epigenesis (organs differentiate de novo during development), which opposed the popular preformationist view that sex cells contained a miniature adult (homunculus).<br><br><strong>Cell Theory:</strong> Schleiden and Schwann established that all organisms are composed of basic units called cells.' },
+    { id: 'darwin', period: '1859 - 1868', title: 'The Darwinian Era', content: '<strong>Natural Selection:</strong> Charles Darwin published The Origin of Species, proposing descent with modification. However, he lacked an understanding of genetic variation.<br><br><strong>Pangenesis & Germplasm:</strong> Darwin hypothesized "gemmules" to explain heredity. Later, August Weismann disproved this with the Germplasm theory, emphasizing a continuous hereditary material separate from body tissue.' },
+    { id: 'mendel', period: '1865 - 1900', title: 'The Mendelian Revolution', content: '<strong>Gregor Mendel:</strong> Published work demonstrating quantitative patterns of inheritance using garden peas, introducing hereditary "factors" (genes).<br><br><strong>Rediscovery:</strong> Ignored for 35 years, his work was rediscovered in 1900 by Correns, de Vries, and Tschermak, initiating the modern era of genetics.' }
+];
+
+const dataConcepts = [
+    { id: 'material', title: 'Genetic Material', icon: '🧬', content: '<h4 class="font-bold text-xl mb-2 text-stone-800">DNA & RNA</h4><p class="mb-4"><strong>DNA (Deoxyribonucleic acid)</strong> and <strong>RNA (Ribonucleic acid)</strong> are the molecules that store genetic information. DNA is organized as a double-stranded helix containing nucleotides.</p><p>The sequence of these nucleotides forms a <strong>Genetic Code</strong>—a triplet code where three nucleotides specify one of 20 amino acids used to build proteins.</p>' },
+    { id: 'org', title: 'Cellular Organization', icon: '🦠', content: '<h4 class="font-bold text-xl mb-2 text-stone-800">Nucleus & Chromosomes</h4><p class="mb-4">In eukaryotes, the <strong>nucleus</strong> houses the genetic material. <strong>Chromosomes</strong> are complex structures composed of linear DNA molecules associated with proteins.</p><p>Somatic cells usually contain a specific <strong>diploid number (2n)</strong> of chromosomes occurring in homologous pairs. Gametes contain exactly half this amount, known as the <strong>haploid (n)</strong> number.</p>' },
+    { id: 'dogma', title: 'Gene Expression', icon: '⚙️', content: '<h4 class="font-bold text-xl mb-2 text-stone-800">The Central Dogma</h4><p class="mb-4">Stored genetic information flows outward to dictate cellular function.</p><ul class="list-disc pl-5 space-y-2"><li><strong>Transcription:</strong> DNA information is transferred into a messenger RNA (mRNA) molecule.</li><li><strong>Translation:</strong> The mRNA associates with a ribosome, where it is translated into a protein.</li><li><strong>Enzymes:</strong> These resulting proteins often act as biological catalysts, lowering activation energy and controlling cellular metabolism.</li></ul>' },
+    { id: 'var', title: 'Variation', icon: '🔀', content: '<h4 class="font-bold text-xl mb-2 text-stone-800">Sources of Variation</h4><p class="mb-4"><strong>Genotype:</strong> The stored chemical information in DNA. Changes to this cause variation.</p><ul class="list-disc pl-5 space-y-2"><li><strong>Gene Mutations:</strong> Changes in the nucleotide sequence (substitution, duplication, deletion) creating alternative gene forms called <strong>alleles</strong>.</li><li><strong>Chromosomal Mutations:</strong> Large-scale aberrations like duplications or deletions of chromosome segments.</li></ul><p class="mt-4">These variations often result in a change in the organism\'s observable characteristics, its <strong>phenotype</strong>.</p>' }
+];
+
+const dataMethods = [
+    { title: 'Transmission Genetics', text: 'The classical approach examining patterns of inheritance through multiple generations (e.g., pedigree analysis) to deduce underlying genetic principles.' },
+    { title: 'Cytological Studies', text: 'Using microscopes to study the structure, behavior, and abnormalities of chromosomes, instrumental in creating karyotypes and proving the chromosomal theory of inheritance.' },
+    { title: 'Molecular/Biochemical', text: 'The study of DNA and gene expression at the chemical level. Recombinant DNA technology allows genes to be spliced, cloned, and sequenced, revolutionizing medicine.' },
+    { title: 'Population Genetics', text: 'Analyzing how and why genetic variation is preserved, diminished, or lost within populations over time, providing the mechanism for evolutionary changes.' }
+];
+
+const dataSociety = {
+    dark: {
+        title: 'Cautionary Tales: The Misapplication of Science',
+        color: 'text-rose-800',
+        bg: 'bg-rose-50',
+        items: [
+            { title: 'Eugenics Movement', text: 'Championed by Francis Galton in 1883, eugenics attempted to "improve" humanity by controlling human mating. It falsely assumed complex traits were entirely genetic. This pseudo-science led to tragic consequences, including forced sterilization laws in the US and mass murder under the Nazi regime.' },
+            { title: 'Lysenkoism in Soviet Science', text: 'In the 1930s, Trofim Lysenko rejected Mendelian genetics, favoring the inheritance of acquired traits (compatible with Marxist ideology). Stalin supported him, leading to the persecution of real geneticists (like Nikolai Vavilov) and massive, devastating agricultural failures in the USSR.' }
+        ]
+    },
+    light: {
+        title: 'Modern Triumphs: Agricultural & Medical Advances',
+        color: 'text-emerald-800',
+        bg: 'bg-emerald-50',
+        items: [
+            { title: 'The Green Revolution', text: 'Led by Norman Borlaug (Nobel Peace Prize, 1970), selective breeding was used to develop superior, high-yield, disease-resistant varieties of wheat and corn, saving millions from starvation worldwide.' },
+            { title: 'Agricultural Biotechnology', text: 'Development of the Flavr Savr tomato (using antisense technology to inhibit fruit softening) and ongoing research into edible vaccines (engineering plants like bananas to trigger immune responses against cholera).' },
+            { title: 'Medical Genetics', text: 'Understanding the molecular basis of disorders (cystic fibrosis, cancer). Utilization of Recombinant DNA to mass-produce human insulin and growth hormones, paving the way for targeted gene therapy.' }
+        ]
+    }
+};
+
+let chartInstance = null;
+
+function navigate(sectionId) {
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+    const targetNav = document.getElementById(`nav-${sectionId}`);
+    if(targetNav) targetNav.classList.add('active');
+
+    const sections = ['intro', 'history', 'concepts', 'methods', 'society', 'about', 'contact', 'terms'];
+    sections.forEach(sec => {
+        const el = document.getElementById(`sec-${sec}`);
+        if(el) el.style.display = 'none';
+    });
+
+    const targetSec = document.getElementById(`sec-${sectionId}`);
+    if(targetSec) targetSec.style.display = 'block';
+
+    if (sectionId === 'methods' && !chartInstance) {
+        initChart();
+    }
+}
+
+function renderHistory() {
+    const container = document.getElementById('timeline-container');
+    container.innerHTML = '';
+    dataHistory.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = `timeline-item cursor-pointer px-4 py-3 mb-2 border-l-4 border-transparent hover:bg-stone-50 transition-colors ${index === 0 ? 'active' : ''}`;
+        div.innerHTML = `<div class="text-xs font-bold text-amber-600">${item.period}</div><div class="font-semibold text-stone-800">${item.title}</div>`;
+        div.onclick = () => {
+            document.querySelectorAll('.timeline-item').forEach(el => el.classList.remove('active', 'border-amber-600', 'bg-amber-50'));
+            div.classList.add('active', 'border-amber-600', 'bg-amber-50');
+            showHistoryDetail(item);
+        };
+        container.appendChild(div);
+    });
+    showHistoryDetail(dataHistory[0]);
+}
+
+function showHistoryDetail(item) {
+    const detail = document.getElementById('history-detail');
+    detail.innerHTML = `
+        <span class="inline-block px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold mb-3">${item.period}</span>
+        <h3 class="text-2xl font-bold text-stone-800 mb-4">${item.title}</h3>
+        <p class="text-stone-700 leading-relaxed">${item.content}</p>
+    `;
+}
+
+function renderConcepts() {
+    const tabsContainer = document.getElementById('concept-tabs');
+    tabsContainer.innerHTML = '';
+    dataConcepts.forEach((item, index) => {
+        const btn = document.createElement('button');
+        btn.className = `concept-tab flex-1 py-4 px-6 text-center font-medium text-stone-500 border-b-2 border-transparent transition-colors whitespace-nowrap hover:bg-stone-100 ${index === 0 ? 'active' : ''}`;
+        btn.innerHTML = `${item.icon} ${item.title}`;
+        btn.onclick = () => {
+            document.querySelectorAll('.concept-tab').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+            showConceptDetail(item);
+        };
+        tabsContainer.appendChild(btn);
+    });
+    showConceptDetail(dataConcepts[0]);
+}
+
+function showConceptDetail(item) {
+    const detail = document.getElementById('concept-content');
+    detail.innerHTML = item.content;
+}
+
+function renderMethods() {
+    const cards = document.getElementById('methods-cards');
+    cards.innerHTML = '';
+    dataMethods.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'bg-white p-5 rounded-xl border border-stone-200 shadow-sm';
+        div.innerHTML = `<h4 class="font-bold text-lg text-amber-700 mb-2">${item.title}</h4><p class="text-sm text-stone-600">${item.text}</p>`;
+        cards.appendChild(div);
+    });
+}
+
+function initChart() {
+    const ctx = document.getElementById('methodsChart').getContext('2d');
+    chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['1900s', '1940s', '1980s', '2020s'],
+            datasets: [
+                {
+                    label: 'Transmission Genetics',
+                    data: [80, 50, 30, 20],
+                    backgroundColor: '#d6d3d1'
+                },
+                {
+                    label: 'Cytogenetics',
+                    data: [10, 60, 40, 30],
+                    backgroundColor: '#fdba74'
+                },
+                {
+                    label: 'Molecular Genetics',
+                    data: [0, 10, 80, 100],
+                    backgroundColor: '#ea580c'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { stacked: true, grid: { display: false } },
+                y: { stacked: true, beginAtZero: true, display: false }
+            },
+            plugins: {
+                legend: { position: 'top' },
+                tooltip: { mode: 'index', intersect: false }
+            }
+        }
+    });
+}
+
+function toggleSociety(type) {
+    document.getElementById('btn-soc-dark').classList.remove('active-dark');
+    document.getElementById('btn-soc-light').classList.remove('active-light');
+    
+    if(type === 'dark') {
+        document.getElementById('btn-soc-dark').classList.add('active-dark');
+    } else {
+        document.getElementById('btn-soc-light').classList.add('active-light');
+    }
+
+    const data = dataSociety[type];
+    const content = document.getElementById('society-content');
+    
+    let html = `<div class="p-6 rounded-xl ${data.bg} border border-${type === 'dark' ? 'rose' : 'emerald'}-200 animate-fade-in">
+        <h3 class="text-2xl font-bold ${data.color} mb-6 flex items-center gap-2">
+            ${type === 'dark' ? '⚠️' : '🌟'} ${data.title}
+        </h3>
+        <div class="space-y-6">`;
+        
+    data.items.forEach(item => {
+        html += `<div><h4 class="font-bold text-stone-800 text-lg mb-1">${item.title}</h4><p class="text-stone-700 leading-relaxed">${item.text}</p></div>`;
+    });
+    
+    html += `</div></div>`;
+    content.innerHTML = html;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    renderHistory();
+    renderConcepts();
+    renderMethods();
+
+    // Contact Form Logic
+    const cForm = document.getElementById('contactForm');
+    if(cForm) {
+        cForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            cForm.classList.add('hidden');
+            document.getElementById('contactMsg').classList.remove('hidden');
+            setTimeout(() => {
+                cForm.reset();
+                cForm.classList.remove('hidden');
+                document.getElementById('contactMsg').classList.add('hidden');
+            }, 5000);
+        });
+    }
+
+    navigate('intro');
+});
+
+</script>
+</body>
+</html>
